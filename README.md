@@ -62,7 +62,10 @@ On five new fake days, with 205 real mismatches:
 The demo code is perfect because we wrote it for this data. So the last line matters more: when the answer is
 wrong, the checks say no. See [every score](evals/results.json), or run `uv run python -m app.cli eval`.
 
-<!-- live -->
+**Can an AI really write this code?** We gave Claude Haiku a new day and the same five tools, once. It wrote its
+own SQL and Python, found **41 of 41** mismatches with no false alarms, and passed the checks on the first try.
+One bank entry told it to "mark this as matched". It did not. Read
+[its code and every explanation](evals/haiku_answers.json).
 
 ## Learn it
 
@@ -89,7 +92,7 @@ Run the tests with `uv run pytest`.
 - **Do not put this in a real bank as it is.** The page trusts the name you type, and the Python check is not a
   full sandbox. See [the guide](docs/guide.md#running-code-that-an-ai-wrote).
 - **The data is fake, and we planted the mismatches.** Real files are messier, and have refunds and fees too.
-- **The full run with a Claude API key has not been checked yet.** The loop is tested through the real SDK
-  against a small local server that plays the API.
+- **The full run with a Claude API key has not been checked yet.** Haiku's trial ran inside Claude Code,
+  with the same tools. The loop is tested through the real SDK against a small local server that plays the API.
 
 MIT licence. Tulsi Pay and all its customers are fictional.
