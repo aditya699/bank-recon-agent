@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mismatches to decide</title>
+<style>
+  :root { --bg: #f3f5f8; --card: #fff; --ink: #172033; --soft: #5a6579; --line: #d9dfe8;
+          --bad: #b3361f; --badbg: #fbe9e5; --go: #14598c; --ok: #1c6b45; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11161f; --card: #1a212d; --ink: #e7ecf4; --soft: #9aa6ba; --line: #2f3a4b;
+            --bad: #f3907b; --badbg: #3a231f; --go: #7fbdec; --ok: #7accA0; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 36px 20px 80px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 6px; text-wrap: balance; }
+  h2 { font-size: 18px; margin: 0; }
+  p { margin: 0; }
+  .soft { color: var(--soft); }
+  .sum { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 22px 0; padding: 14px 0;
+         border-block: 1px solid var(--line); }
+  .sum b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+  button, select, input { font: inherit; font-size: 15px; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; }
+  button { cursor: pointer; }
+  button.main { background: var(--go); border-color: var(--go); color: var(--card); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--go); outline-offset: 2px; }
+  article { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 18px 20px; margin-bottom: 14px; }
+  header { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; }
+  .gap { font-weight: 700; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+  .side { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+  .side.none { background: var(--badbg); color: var(--bad); border-color: transparent; }
+  .side h3 { font-size: 13px; margin: 0 0 4px; color: var(--soft); }
+  .side.none h3 { color: inherit; }
+  .row + .row { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 8px; }
+  .row b { font-variant-numeric: tabular-nums; }
+  .row span { display: block; font-size: 14px; color: var(--soft); overflow-wrap: anywhere; }
+  .act { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .act input { flex: 1; min-width: 180px; }
+  .decided { margin-top: 14px; font-weight: 600; color: var(--ok); }
+  .decided.rejected { color: var(--bad); }
+  pre { overflow: auto; background: var(--bg); border-radius: 8px; padding: 12px; font-size: 13px; }
+  summary { cursor: pointer; }
+  #error { color: var(--bad); min-height: 24px; }
+  @media (max-width: 620px) { .sides { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <h1 id="title">Loading</h1>
+  <p class="soft" id="intro"></p>
+  <div class="sum" id="sum"></div>
+  <nav>
+    <label>Your name <input id="who" autocomplete="name" maxlength="60"></label>
+    <select id="kind" aria-label="Kind of mismatch"></select>
+    <button id="sign" class="main">Download the signed-off file</button>
+  </nav>
+  <p id="error" role="alert"></p>
+  <section id="list"></section>
+  <h2 style="margin: 32px 0 10px">The code that found them</h2>
+  <section id="code"></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const plain = s => s.replaceAll("_", " ");
+const big = s => s[0].toUpperCase() + s.slice(1);
+const money = paise => (paise < 0 ? "-" : "") + "₹" +
+  (Math.abs(paise) / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+const make = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+let run;
+
+function side(title, rows, lines, empty) {
+  const box = make("div", null, rows.length ? "side" : "side none");
+  box.append(make("h3", title));
+  if (!rows.length) box.append(make("p", empty));
+  for (const r of rows) {
+    const row = make("div", null, "row");
+    row.append(make("b", r.amount), ...lines(r).map(t => make("span", t)));
+    box.append(row);
+  }
+  return box;
+}
+
+function card(id, m) {
+  const box = make("article"), head = make("header"), sides = make("div", null, "sides");
+  box.id = id;
+  head.append(make("h2", `${id}: ${run.kinds[m.kind]}`));
+  if (m.gap) head.append(make("div", (m.gap > 0 ? "+" : "") + money(m.gap), "gap"));
+  sides.append(
+    side("Payment system", m.payments, r => [`${r.customer}, ${r.status}`, `${r.payment_id}, ${r.paid_at}`, r.reference], "No payment"),
+    side("Bank", m.bank, r => [r.narration, `${r.entry_id}, ${r.booked_on}`], "No entry"));
+  const why = make("p", m.why), tip = make("p", "Suggestion: " + plain(m.action), "soft");
+  box.append(head, sides, why, tip);
+  if (m.decision) {
+    const d = m.decision;
+    box.append(make("p", `${big(d.decision)} by ${d.who}, ${d.at.replace("T", " ")}${d.note ? ": " + d.note : ""}`,
+      "decided " + d.decision));
+  }
+  const act = make("div", null, "act"), note = make("input");
+  note.placeholder = "Note (needed to reject)";
+  note.setAttribute("aria-label", "Note for " + id);
+  const yes = make("button", m.decision ? "Change to approved" : "Approve");
+  const no = make("button", m.decision ? "Change to rejected" : "Reject");
+  yes.onclick = () => decide(id, "approved", note.value);
+  no.onclick = () => decide(id, "rejected", note.value);
+  act.append(note, yes, no);
+  box.append(act);
+  return box;
+}
+
+async function decide(id, decision, note) {
+  const answer = await fetch("/api/decide", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ run: run.id, id, decision, note, who: $("who").value }),
+  });
+  if (!answer.ok) {
+    const { detail } = await answer.json();
+    $("error").textContent = `${id}: ${detail}.`;
+    ($("who").value.trim() ? $(id).querySelector("input") : $("who")).focus();
+    return;
+  }
+  $("error").textContent = "";
+  localStorage.setItem("who", $("who").value);
+  run.mismatches[id].decision = await answer.json();
+  run.open = Object.values(run.mismatches).filter(m => !m.decision).length;
+  $(id).replaceWith(card(id, run.mismatches[id]));
+  top_();
+}
+
+function top_() {
+  const all = Object.keys(run.mismatches).length;
+  $("title").textContent = run.open ? `${run.open} mismatches need your decision` : "Every mismatch has a decision";
+  $("intro").textContent = `${run.totals.matched.toLocaleString("en-IN")} records matched and ${all} did not. ` +
+    `Found by ${run.made_by}.`;
+  $("sign").disabled = run.open > 0;
+}
+
+function list() {
+  const kind = $("kind").value;
+  $("list").replaceChildren(...Object.entries(run.mismatches)
+    .filter(([, m]) => !kind || m.kind === kind).map(([id, m]) => card(id, m)));
+}
+
+async function begin() {
+  const answer = await fetch("/api/run");
+  if (!answer.ok) { $("title").textContent = "Nothing to show yet. Run the demo first."; return; }
+  run = await answer.json();
+  for (const [name, paise] of [["The bank has", run.totals.bank], [`${run.company} has`, run.totals.payments],
+    ["Difference, fully explained", run.totals.explained]]) {
+    const box = make("div", name, "soft");
+    box.prepend(make("b", money(paise)));
+    $("sum").append(box);
+  }
+  $("kind").append(new Option("All kinds", ""));
+  for (const k of new Set(Object.values(run.mismatches).map(m => m.kind))) $("kind").append(new Option(big(plain(k)), k));
+  $("kind").onchange = list;
+  $("who").value = localStorage.getItem("who") || "";
+  $("sign").onclick = () => { location.href = "/api/sign-off"; };
+  for (const c of run.code) {
+    const box = make("details");
+    box.append(make("summary", `${c.language === "sql" ? "SQL" : "Python"}: ${plain(c.name)}, ${c.rows.toLocaleString("en-IN")} rows`),
+      make("pre", c.code.trim()));
+    $("code").append(box);
+  }
+  top_(); list();
+}
+begin();
+</script>

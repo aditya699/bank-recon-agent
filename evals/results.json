@@ -1,0 +1,52 @@
+[
+  {
+    "seed": 11,
+    "real_mismatches": 41,
+    "flagged_by_simple_join": 575,
+    "finished": true,
+    "found_right": 41,
+    "false_alarms": 0,
+    "broken_answers": 10,
+    "broken_answers_not_caught": []
+  },
+  {
+    "seed": 12,
+    "real_mismatches": 41,
+    "flagged_by_simple_join": 575,
+    "finished": true,
+    "found_right": 41,
+    "false_alarms": 0,
+    "broken_answers": 10,
+    "broken_answers_not_caught": []
+  },
+  {
+    "seed": 13,
+    "real_mismatches": 41,
+    "flagged_by_simple_join": 575,
+    "finished": true,
+    "found_right": 41,
+    "false_alarms": 0,
+    "broken_answers": 10,
+    "broken_answers_not_caught": []
+  },
+  {
+    "seed": 14,
+    "real_mismatches": 41,
+    "flagged_by_simple_join": 575,
+    "finished": true,
+    "found_right": 41,
+    "false_alarms": 0,
+    "broken_answers": 10,
+    "broken_answers_not_caught": []
+  },
+  {
+    "seed": 15,
+    "real_mismatches": 41,
+    "flagged_by_simple_join": 575,
+    "finished": true,
+    "found_right": 41,
+    "false_alarms": 0,
+    "broken_answers": 10,
+    "broken_answers_not_caught": []
+  }
+]

@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+.DS_Store
+.vscode/
+.idea/
+
+# The fake files, runs and decisions
+data/

@@ -1,0 +1,36 @@
+[project]
+name = "bank-recon-agent"
+version = "0.1.0"
+description = "An AI agent that matches bank records with payment records, writes the SQL and Python itself, explains every mismatch, and waits for a human to approve."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "anthropic>=1,<2",
+    "fastapi>=0.115",
+    "duckdb>=1.1,<2",
+    "pandas>=2.2,<4",
+    "python-dotenv>=1",
+    "pyyaml>=6",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.27", "pytest>=8.3", "ruff>=0.7"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "RUF012", "SIM905"]
+
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

@@ -1,0 +1,43 @@
+company: Tulsi Pay             # a made-up payments company
+
+# Your two files. On the left is the name this project uses, on the right the column in your file.
+files:
+  payments:                    # what the payment system says
+    path: data/payments.csv
+    columns: {payment_id: payment_id, paid_at: paid_at, customer: customer, amount: amount,
+              reference: reference, status: status}
+  bank:                        # what the bank statement says
+    path: data/bank.csv
+    columns: {entry_id: entry_id, booked_on: booked_on, narration: narration, amount: amount}
+
+days_allowed: 1                # the bank may book the money this many days later
+
+agent:
+  model: claude-haiku-5-5
+  effort: low
+  max_turns: 25                # the loop always stops
+  code_seconds: 30             # the longest one piece of code may run
+
+# The kinds of mismatch. `actions` are what the agent may suggest. A person decides.
+mismatches:
+  missing_in_bank:
+    means: the payment went through, but the bank has no entry for it
+    actions: [ask_the_bank]
+  missing_in_payments:
+    means: the bank has money that the payment system knows nothing about
+    actions: [find_the_sender]
+  wrong_amount:
+    means: same payment, different amounts
+    actions: [ask_the_bank, correct_our_record]
+  duplicate:
+    means: the bank booked the same payment more than once
+    actions: [return_the_extra]
+  late:
+    means: the amount is right, but the bank booked it too late
+    actions: [note_the_delay]
+  failed_but_paid:
+    means: the payment system says failed, but the bank received the money
+    actions: [refund_the_customer, mark_as_paid]
+  unclear:
+    means: more than one payment fits this bank entry, and nothing says which
+    actions: [ask_a_person]
